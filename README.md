@@ -21,11 +21,13 @@ Learn how to set up Trend Finder and start monitoring trends in this video!
 1. **Data Collection** 📥
    - Monitors selected influencers' posts on Twitter/X using the X API (Warning: the X API free plan is rate limited to only monitor 1 X account every 15 min)
    - Monitors websites for new releases and news with Firecrawl's /extract
+   - **NEW**: Tracks trending topics from Google Trends (no API key required!)
+   - **NEW**: Monitors trending posts from Reddit subreddits (no API key required!)
    - Runs on a scheduled basis using cron jobs
 
 2. **AI Analysis** 🧠
    - Processes collected content through Together AI
-   - Identifies emerging trends, releases, and news.
+   - Identifies emerging trends, releases, and news
    - Analyzes sentiment and relevance
 
 3. **Notification System** 📢
@@ -38,6 +40,8 @@ Learn how to set up Trend Finder and start monitoring trends in this video!
 - 🤖 AI-powered trend analysis using Together AI
 - 📱 Social media monitoring (Twitter/X integration)
 - 🔍 Website monitoring with Firecrawl
+- 🔥 **NEW**: Google Trends integration (track what people are searching for)
+- 🎯 **NEW**: Reddit monitoring (track trending discussions in relevant subreddits)
 - 💬 Instant Slack or Discord notifications
 - ⏱️ Scheduled monitoring using cron jobs
 
@@ -45,39 +49,65 @@ Learn how to set up Trend Finder and start monitoring trends in this video!
 
 - Node.js (v14 or higher)
 - npm or yarn
-- Docker
-- Docker Compose
-- Slack workspace with webhook permissions
-- API keys for required services
+- Python 3.11+ (for Google Trends integration)
+- Docker (optional)
+- Docker Compose (optional)
+- API keys for required services (see Environment Variables)
 
 ## Environment Variables
 
 Copy `.env.example` to `.env` and configure the following variables:
 
-```
-# Optional: API key from Together AI for trend analysis (https://www.together.ai/)
+```bash
+# === AI Analysis (at least one required) ===
+# API key from Together AI for trend analysis (https://www.together.ai/)
 TOGETHER_API_KEY=your_together_api_key_here
 
-# Optional: API key from DeepSeek for trend analysis (https://deepseek.com/)
+# API key from DeepSeek for trend analysis (https://deepseek.com/)
 DEEPSEEK_API_KEY=
 
-# Optional: API key from OpenAI for trend analysis (https://openai.com/)
+# API key from OpenAI for trend analysis (https://openai.com/)
 OPENAI_API_KEY=
 
+# === Data Sources ===
 # Required if monitoring web pages (https://www.firecrawl.dev/)
 FIRECRAWL_API_KEY=your_firecrawl_api_key_here
 
 # Required if monitoring Twitter/X trends (https://developer.x.com/)
 X_API_BEARER_TOKEN=your_twitter_api_bearer_token_here
 
+# === Notifications ===
 # Notification driver. Supported drivers: "slack", "discord"
 NOTIFICATION_DRIVER=discord
 
-# Required (if NOTIFICATION_DRIVER is "slack"): Incoming Webhook URL from Slack for notifications
+# Required (if NOTIFICATION_DRIVER is "slack"): Incoming Webhook URL from Slack
 SLACK_WEBHOOK_URL=https://hooks.slack.com/services/YOUR/WEBHOOK/URL
 
-# Required (if NOTIFICATION_DRIVER is "discord"): Incoming Webhook URL from Discord for notifications
+# Required (if NOTIFICATION_DRIVER is "discord"): Incoming Webhook URL from Discord
 DISCORD_WEBHOOK_URL=https://discord.com/api/webhooks/WEBHOOK/URL
+
+# === Google Trends Configuration (NEW) ===
+# Enable Google Trends monitoring (no API key required)
+ENABLE_GOOGLE_TRENDS=true
+
+# Geographic location for Google Trends (e.g., US, GB, CA, AU)
+GOOGLE_TRENDS_GEO=US
+
+# Maximum number of trending topics to fetch from Google Trends
+GOOGLE_TRENDS_LIMIT=10
+
+# === Reddit Configuration (NEW) ===
+# Enable Reddit monitoring (no API key required for public endpoints)
+ENABLE_REDDIT=true
+
+# Comma-separated list of subreddits to monitor
+REDDIT_SUBREDDITS=technology,artificial,MachineLearning,OpenAI
+
+# Number of posts to fetch per subreddit
+REDDIT_LIMIT=5
+
+# Timeframe for Reddit posts: hot, new, top, rising
+REDDIT_TIMEFRAME=hot
 ```
 
 ## Getting Started
@@ -88,18 +118,23 @@ DISCORD_WEBHOOK_URL=https://discord.com/api/webhooks/WEBHOOK/URL
    cd trend-finder
    ```
 
-2. **Install dependencies:**
+2. **Install Node.js dependencies:**
    ```bash
    npm install
    ```
 
-3. **Configure environment variables:**
+3. **Install Python dependencies (for Google Trends):**
+   ```bash
+   pip3 install -r requirements.txt
+   ```
+
+4. **Configure environment variables:**
    ```bash
    cp .env.example .env
    # Edit .env with your configuration
    ```
 
-4. **Run the application:**
+5. **Run the application:**
    ```bash
    # Development mode with hot reloading
    npm run start
@@ -137,13 +172,43 @@ DISCORD_WEBHOOK_URL=https://discord.com/api/webhooks/WEBHOOK/URL
 ```
 trend-finder/
 ├── src/
-│   ├── controllers/    # Request handlers
-│   ├── services/       # Business logic
-│   └── index.ts        # Application entry point
-├── .env.example        # Environment variables template
-├── package.json        # Dependencies and scripts
-└── tsconfig.json       # TypeScript configuration
+│   ├── controllers/         # Request handlers
+│   │   └── cron.ts         # Main cron job handler
+│   ├── services/           # Business logic
+│   │   ├── python/         # Python services
+│   │   │   └── google_trends.py  # Google Trends fetcher
+│   │   ├── getCronSources.ts     # Source configuration
+│   │   ├── scrapeSources.ts      # Multi-source scraper
+│   │   ├── googleTrends.ts       # Google Trends TypeScript wrapper
+│   │   ├── reddit.ts             # Reddit integration
+│   │   ├── generateDraft.ts      # AI draft generation
+│   │   └── sendDraft.ts          # Notification sender
+│   └── index.ts            # Application entry point
+├── .env.example            # Environment variables template
+├── requirements.txt        # Python dependencies
+├── package.json            # Node.js dependencies and scripts
+└── tsconfig.json          # TypeScript configuration
 ```
+
+## New Features Highlights
+
+### 🔥 Google Trends Integration
+- Automatically tracks what people are searching for on Google
+- No API key required
+- Configurable by geographic region (US, GB, CA, AU, etc.)
+- Fetches top trending searches daily
+
+### 🎯 Reddit Monitoring
+- Monitor multiple subreddits for trending discussions
+- No API key required for public subreddits
+- Configurable timeframes (hot, new, top, rising)
+- Filter by upvotes and comments to find the most engaging content
+
+### Benefits
+- **More comprehensive trend coverage**: Combines data from Twitter/X, websites, Google Trends, and Reddit
+- **No additional API costs**: Google Trends and Reddit integrations are completely free
+- **Easy configuration**: Simple environment variables to customize sources
+- **AI-powered analysis**: All sources are analyzed together for comprehensive trend insights
 
 ## Contributing
 

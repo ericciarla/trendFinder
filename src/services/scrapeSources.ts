@@ -3,11 +3,15 @@ import dotenv from "dotenv";
 // Removed Together import
 import { z } from "zod";
 // Removed zodToJsonSchema import since we no longer enforce JSON output via Together
+import { getMultipleSubredditTrends } from "./reddit";
+import { Source, SourceType } from "./getCronSources";
 
 dotenv.config();
 
-// Initialize Firecrawl
-const app = new FirecrawlApp({ apiKey: process.env.FIRECRAWL_API_KEY });
+// Initialize Firecrawl only if API key is provided
+const app = process.env.FIRECRAWL_API_KEY
+  ? new FirecrawlApp({ apiKey: process.env.FIRECRAWL_API_KEY })
+  : null;
 
 // 1. Define the schema for our expected JSON
 const StorySchema = z.object({
@@ -27,10 +31,11 @@ type Story = z.infer<typeof StorySchema>;
 
 /**
  * Scrape sources using Firecrawl (for non-Twitter URLs) and the Twitter API.
+ * Also supports Reddit sources.
  * Returns a combined array of story objects.
  */
 export async function scrapeSources(
-  sources: { identifier: string }[],
+  sources: Source[],
 ): Promise<Story[]> {
   // Explicitly type the stories array so it is Story[]
   const combinedText: { stories: Story[] } = { stories: [] };
@@ -44,6 +49,27 @@ export async function scrapeSources(
 
   for (const sourceObj of sources) {
     const source = sourceObj.identifier;
+    const sourceType = sourceObj.type || "url";
+
+    // --- Handle Reddit ---
+    if (sourceType === "reddit") {
+      try {
+        const subredditsStr = sourceObj.config?.subreddit || "technology";
+        const subreddits = subredditsStr.split(",").map((s) => s.trim());
+        const limit = sourceObj.config?.limit || 5;
+        const timeframe = sourceObj.config?.timeframe || "hot";
+
+        const stories = await getMultipleSubredditTrends(
+          subreddits,
+          limit,
+          timeframe as "hot" | "new" | "top" | "rising",
+        );
+        combinedText.stories.push(...stories);
+      } catch (error: any) {
+        console.error("Error fetching Reddit trends:", error.message);
+      }
+      continue;
+    }
 
     // --- 1) Handle Twitter/X sources ---
     if (source.includes("x.com")) {
@@ -115,6 +141,10 @@ If a story link is not absolute, prepend ${source} to make it absolute.
 Return only pure JSON in the specified format (no extra text, no markdown, no \`\`\`).
         `;
         try {
+          if (!app) {
+            console.log(`Skipping ${source} - Firecrawl API key not provided`);
+            continue;
+          }
           const scrapeResult = await app.extract([source], {
             prompt: promptForFirecrawl,
             schema: StoriesSchema,
