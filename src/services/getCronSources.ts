@@ -2,7 +2,7 @@ import dotenv from "dotenv";
 
 dotenv.config();
 
-export type SourceType = "url" | "reddit" | "google_trends";
+export type SourceType = "url" | "reddit";
 
 export type Source = {
   identifier: string;
@@ -11,8 +11,6 @@ export type Source = {
     subreddit?: string;
     limit?: number;
     timeframe?: string;
-    geo?: string;
-    keywords?: string[];
   };
 };
 
@@ -23,7 +21,6 @@ export async function getCronSources(): Promise<Source[]> {
     // Check for required API keys and feature flags
     const hasXApiKey = !!process.env.X_API_BEARER_TOKEN;
     const hasFirecrawlKey = !!process.env.FIRECRAWL_API_KEY;
-    const enableGoogleTrends = process.env.ENABLE_GOOGLE_TRENDS === "true";
     const enableReddit = process.env.ENABLE_REDDIT === "true";
 
     // Define sources based on available API keys
@@ -47,20 +44,6 @@ export async function getCronSources(): Promise<Source[]> {
 
       // Twitter/X sources
       ...(hasXApiKey ? [{ identifier: "https://x.com/skirano", type: "url" as SourceType }] : []),
-
-      // Google Trends sources
-      ...(enableGoogleTrends
-        ? [
-            {
-              identifier: "google_trends",
-              type: "google_trends" as SourceType,
-              config: {
-                geo: process.env.GOOGLE_TRENDS_GEO || "US",
-                limit: parseInt(process.env.GOOGLE_TRENDS_LIMIT || "10"),
-              },
-            },
-          ]
-        : []),
 
       // Reddit sources
       ...(enableReddit

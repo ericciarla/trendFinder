@@ -3,8 +3,7 @@ import dotenv from "dotenv";
 // Removed Together import
 import { z } from "zod";
 // Removed zodToJsonSchema import since we no longer enforce JSON output via Together
-import { getTrendingSearches } from "./googleTrends";
-import { getMultipleSubredditTrends, getRedditTrending } from "./reddit";
+import { getMultipleSubredditTrends } from "./reddit";
 import { Source, SourceType } from "./getCronSources";
 
 dotenv.config();
@@ -32,7 +31,7 @@ type Story = z.infer<typeof StorySchema>;
 
 /**
  * Scrape sources using Firecrawl (for non-Twitter URLs) and the Twitter API.
- * Also supports Google Trends and Reddit sources.
+ * Also supports Reddit sources.
  * Returns a combined array of story objects.
  */
 export async function scrapeSources(
@@ -51,19 +50,6 @@ export async function scrapeSources(
   for (const sourceObj of sources) {
     const source = sourceObj.identifier;
     const sourceType = sourceObj.type || "url";
-
-    // --- Handle Google Trends ---
-    if (sourceType === "google_trends") {
-      try {
-        const geo = sourceObj.config?.geo || "US";
-        const limit = sourceObj.config?.limit || 10;
-        const stories = await getTrendingSearches(geo, limit);
-        combinedText.stories.push(...stories);
-      } catch (error: any) {
-        console.error("Error fetching Google Trends:", error.message);
-      }
-      continue;
-    }
 
     // --- Handle Reddit ---
     if (sourceType === "reddit") {
