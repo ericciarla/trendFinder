@@ -9,8 +9,10 @@ import { Source, SourceType } from "./getCronSources";
 
 dotenv.config();
 
-// Initialize Firecrawl
-const app = new FirecrawlApp({ apiKey: process.env.FIRECRAWL_API_KEY });
+// Initialize Firecrawl only if API key is provided
+const app = process.env.FIRECRAWL_API_KEY
+  ? new FirecrawlApp({ apiKey: process.env.FIRECRAWL_API_KEY })
+  : null;
 
 // 1. Define the schema for our expected JSON
 const StorySchema = z.object({
@@ -153,6 +155,10 @@ If a story link is not absolute, prepend ${source} to make it absolute.
 Return only pure JSON in the specified format (no extra text, no markdown, no \`\`\`).
         `;
         try {
+          if (!app) {
+            console.log(`Skipping ${source} - Firecrawl API key not provided`);
+            continue;
+          }
           const scrapeResult = await app.extract([source], {
             prompt: promptForFirecrawl,
             schema: StoriesSchema,
