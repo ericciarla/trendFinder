@@ -9,6 +9,43 @@ import random
 from datetime import datetime, timedelta
 from pytrends.request import TrendReq
 
+# Map common ISO codes to pytrends country names
+COUNTRY_MAP = {
+    'US': 'united_states',
+    'GB': 'united_kingdom',
+    'CA': 'canada',
+    'AU': 'australia',
+    'IN': 'india',
+    'DE': 'germany',
+    'FR': 'france',
+    'JP': 'japan',
+    'BR': 'brazil',
+    'IT': 'italy',
+    'ES': 'spain',
+    'MX': 'mexico',
+    'KR': 'south_korea',
+    'NL': 'netherlands',
+    'SE': 'sweden',
+    'CH': 'switzerland',
+    'BE': 'belgium',
+    'AT': 'austria',
+    'NO': 'norway',
+    'DK': 'denmark',
+    'FI': 'finland',
+    'PL': 'poland',
+    'RU': 'russia',
+    'TR': 'turkey',
+    'ID': 'indonesia',
+    'TH': 'thailand',
+    'MY': 'malaysia',
+    'PH': 'philippines',
+    'SG': 'singapore',
+    'NZ': 'new_zealand',
+    'AR': 'argentina',
+    'CL': 'chile',
+    'CO': 'colombia',
+}
+
 def get_trending_searches(geo='US', max_results=10):
     """
     Fetch trending searches from Google Trends
@@ -22,6 +59,9 @@ def get_trending_searches(geo='US', max_results=10):
     """
     max_retries = 3
     retry_delay = 2
+
+    # Convert ISO code to pytrends country name
+    country_name = COUNTRY_MAP.get(geo.upper(), 'united_states')
 
     for attempt in range(max_retries):
         try:
@@ -38,8 +78,8 @@ def get_trending_searches(geo='US', max_results=10):
             if attempt > 0:
                 time.sleep(retry_delay * (attempt + 1) + random.uniform(0, 1))
 
-            # Get trending searches
-            trending_df = pytrends.trending_searches(pn=geo.lower())
+            # Get trending searches using proper country name
+            trending_df = pytrends.trending_searches(pn=country_name)
 
             # Convert to list and limit results
             trending_list = trending_df[0].tolist()[:max_results]
